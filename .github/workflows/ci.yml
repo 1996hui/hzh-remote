@@ -33,10 +33,17 @@ jobs:
         run: cmake --build client/build -j
       - name: Core test
         run: ./client/build/core_test
+      - name: Install signaling deps
+        run: npm --prefix signaling ci
       - name: Integration test against live signaling server
         run: |
           node signaling/server.mjs &
           SERVER_PID=$!
-          for i in $(seq 1 40); do curl -fsS http://127.0.0.1:8787/health >/dev/null && break; sleep 0.2; done
+          trap 'kill $SERVER_PID || true' EXIT
+          ready=0
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:8787/health >/dev/null 2>&1; then ready=1; break; fi
+            sleep 0.2
+          done
+          if [ "$ready" -ne 1 ]; then echo "signaling server failed to start"; exit 1; fi
           HZH_TEST_WS=ws://127.0.0.1:8787/ws ./client/build/integration_test
-          kill $SERVER_PID || true
