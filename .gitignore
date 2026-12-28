@@ -1,0 +1,9 @@
+build/
+cmake-build-*/
+dist/
+node_modules/
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo

@@ -1,0 +1,18 @@
+{
+  "name": "hzh-remote-signaling",
+  "version": "0.1.0",
+  "private": true,
+  "description": "WebSocket signaling relay for Hzh Remote (register / challenge auth / SDP-ICE relay)",
+  "type": "module",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node test/protocol.test.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
