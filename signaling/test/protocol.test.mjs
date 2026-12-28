@@ -96,7 +96,8 @@ async function waitHealth(port) {
 async function main() {
   const port = 19000 + Math.floor(Math.random() * 2000);
   const wsUrl = `ws://127.0.0.1:${port}/ws`;
-  const child = spawn(process.execPath, [path.join(__dirname, '..', 'server.mjs')], {
+  const serverFile = process.env.SIGNALING_SERVER || path.join(__dirname, '..', 'server.mjs');
+  const child = spawn(process.execPath, [serverFile], {
     env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', WS_PATH: '/ws' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });

@@ -5,6 +5,8 @@
 #include <QCoreApplication>
 #include <QEventLoop>
 #include <QJsonObject>
+#include <QSslCertificate>
+#include <QSslConfiguration>
 #include <QTimer>
 
 #include <cstdio>
@@ -51,6 +53,18 @@ int main(int argc, char** argv) {
     if (wsUrl.isEmpty()) {
         std::puts("HZH_TEST_WS not set, skipping integration test");
         return 0;
+    }
+    // Optional: trust a self-signed CA for local wss:// testing.
+    const QString caPath = qEnvironmentVariable("HZH_TEST_CA");
+    if (!caPath.isEmpty()) {
+        const QList<QSslCertificate> ca = QSslCertificate::fromPath(caPath);
+        require(!ca.isEmpty(), "load test CA");
+        auto cfg = QSslConfiguration::defaultConfiguration();
+        auto caList = cfg.caCertificates();
+        caList.append(ca.first());
+        cfg.setCaCertificates(caList);
+        QSslConfiguration::setDefaultConfiguration(cfg);
+        std::printf("[info] trusted test CA: %s\n", qPrintable(caPath));
     }
 
     AppConfig cfg;

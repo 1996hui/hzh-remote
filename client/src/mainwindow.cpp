@@ -138,7 +138,7 @@ QWidget* MainWindow::buildHomePage() {
     settingsLayout->addWidget(new QLabel(QStringLiteral("信令服务器地址")));
     auto* urlRow = new QHBoxLayout;
     urlEdit_ = new QLineEdit(cfg_.signalingUrl);
-    urlEdit_->setPlaceholderText(QStringLiteral("ws://127.0.0.1:8787/ws 或 wss://www.hzhblog.com/remote-ws"));
+    urlEdit_->setPlaceholderText(QStringLiteral("ws://127.0.0.1:8787/ws 或 wss://hzhblog.com/remote-ws"));
     auto* saveBtn = new QPushButton(QStringLiteral("保存"));
     saveBtn->setObjectName(QStringLiteral("primary"));
     urlRow->addWidget(urlEdit_, 1);
@@ -510,6 +510,18 @@ void MainWindow::disconnectSelectedController() {
 }
 
 void MainWindow::startControllerConnection() {
+    // 同步首页输入框里的信令地址（用户可能改了地址但没点保存）
+    if (urlEdit_) {
+        const QString url = urlEdit_->text().trimmed();
+        if (!url.startsWith(QStringLiteral("ws://")) && !url.startsWith(QStringLiteral("wss://"))) {
+            controllerStatus_->setText(QStringLiteral("信令地址必须以 ws:// 或 wss:// 开头，请返回首页填写"));
+            return;
+        }
+        if (url != cfg_.signalingUrl) {
+            cfg_.signalingUrl = url;
+            cfg_.save();
+        }
+    }
     const QString id = targetIdEdit_->text().trimmed();
     const QString secret = secretEdit_->text();
     if (id.size() != 8) {
@@ -524,7 +536,7 @@ void MainWindow::startControllerConnection() {
     secretEdit_->setEnabled(false);
     connectBtn_->setEnabled(false);
     cancelBtn_->setEnabled(true);
-    controllerStatus_->setText(QStringLiteral("正在连接…"));
+    controllerStatus_->setText(QStringLiteral("正在连接 %1 …").arg(cfg_.signalingUrl));
     controller_->connectToHost(cfg_.signalingUrl, id, secret);
 }
 

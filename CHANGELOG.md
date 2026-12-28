@@ -1,3 +1,9 @@
+## [0.1.1] - 2026-12-28
+- 随包补齐 OpenSSL 3 DLL（libssl-3-x64 / libcrypto-3-x64），修复 wss:// 连接失败
+- 控制端连接前自动同步首页信令地址，无需手动点保存
+- 被控端与控制端显示真实的信令 socket 错误原因
+- 新增零依赖信令服务 server-standalone.mjs 与部署脚本 deploy/
+
 # Changelog
 
 All notable changes to Hzh Remote are documented in this file.

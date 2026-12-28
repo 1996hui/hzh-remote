@@ -149,6 +149,7 @@ void HostSession::onSocketDisconnected() {
 }
 
 void HostSession::onSocketError(const QString& message) {
+    emit statusChanged(QStringLiteral("信令连接异常：%1").arg(message));
     emit logMessage(QStringLiteral("信令错误：%1").arg(message));
 }
 

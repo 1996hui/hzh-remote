@@ -38,6 +38,7 @@ private:
     QString secret_;
     QString sessionId_;
     QString authMode_;
+    QString lastError_;
     QByteArray salt_;
     QByteArray nonce_;
     bool pendingConnect_ = false;

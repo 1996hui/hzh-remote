@@ -75,11 +75,13 @@ void ControllerSession::onSocketDisconnected() {
     if (active_) {
         fail(QStringLiteral("与被控端的连接已断开"));
     } else if (pendingConnect_) {
-        fail(QStringLiteral("无法连接信令服务器，请检查地址与网络"));
+        const QString detail = lastError_.isEmpty() ? QString() : QStringLiteral("（%1）").arg(lastError_);
+        fail(QStringLiteral("无法连接信令服务器%1，请检查地址与网络").arg(detail));
     }
 }
 
 void ControllerSession::onSocketError(const QString& message) {
+    lastError_ = message;
     if (!failed_) emit statusChanged(QStringLiteral("信令连接异常：%1").arg(message));
 }
 
