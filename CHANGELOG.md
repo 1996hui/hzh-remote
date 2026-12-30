@@ -1,12 +1,37 @@
+# Changelog
+
+All notable changes to Hzh Remote are documented in this file.
+
+## [0.2.2] - 2026-12-30
+- 全屏游戏键鼠控制：Windows 清单请求管理员权限（避免 UIPI 拦截 SendInput）；键盘改用扫描码 + 扩展键事件，兼容 DirectInput / Raw Input 游戏
+- 新增低级键盘钩子（`KeyboardHook`）：远程窗口前台时所有按键（Alt+Tab / Win / Esc / Shift / Ctrl 等）都发往被控端并抑制本地；正确处理「窗口内按下移出后松开」与「窗口外按下移入后松开」，窗口失焦自动释放按键与鼠标按键防止卡键
+- 已保存设备：记住连接过的设备 ID + 密钥/密码 + 备注别名，双击或点选直接连接；本机 ID 与本机自定义密码持久化不丢失
+- 修复 RemoteView 修饰键映射（原 `Qt::LeftButton` 误用）
+
+## [0.2.1] - 2026-12-30
+- 远端画面改为独立窗口（`RemoteWindow`）：工具栏显示连接状态、端到端延迟（ping/pong）、连接时长、画面分辨率/帧率/码率；支持「全屏 (F11) / 窗口化」按钮，工具栏位于画面之外不遮挡画面；关闭窗口即断开
+- 剪贴板文本同步：远程窗口「发送剪贴板」写入被控端剪贴板，「获取被控端剪贴板」读取到本机（上限 30000 字符）
+- 卡顿/延迟优化：编码器增加 VBV 码率上限（按分辨率/帧率/CRF 自动计算）与 1 秒关键帧间隔；发送积压保护（WebSocket 缓冲 >48 KB 丢帧并等待下一关键帧）；系统声音改为 G.711 μ-law 8bit（带宽减半）
+- 界面自适应：页面放入 `QScrollArea`，默认窗口 980×760，被控页本机 ID/密钥不再被压扁
+- 默认分辨率调整为 960×540 @ 12fps
+
+## [0.2.0] - 2026-12-29
+- 阶段 2（Windows）：屏幕采集（GDI BitBlt）→ libx264 实时低延迟编码 H.264 → 信令通道转发 → FFmpeg 解码显示
+- 控制端可选分辨率（1920×1080 / 1280×720 / 960×540 / 640×360）、帧率（8–30 fps）、画质（CRF 20/26/32），「应用画质」即时生效
+- 键鼠控制：远端画面内鼠标移动/左中右键/滚轮与键盘按键，被控端 `SendInput` 注入
+- 系统声音：被控端 WASAPI Loopback 采集（16kHz 单声道 PCM16，40ms 帧）→ 控制端 `waveOut` 播放
+- 明文回退：`wss://` 连接失败时弹窗提示切换 `ws://host:8080/...`；被控端与控制端均支持
+- 稳定性：媒体回调经主线程发送（避免跨线程操作 WebSocket），积压帧自动丢弃并等待下一关键帧恢复；控制端播放与本机被控采集互不影响；线程析构正确 join
+- 视频大帧按 100 KB 分片传输并在控制端重组，兼容信令服务 256 KB 单条消息上限（1080p 关键帧不再导致断连）
+- 新增文件日志（`logging.h/.cpp`）：每次启动生成 `%APPDATA%\Hzh\HzhRemote\logs\hzh-remote-*.log`，覆盖配置、信令/WebSocket 错误码与状态、认证、采集/编码/音频/解码、5 秒媒体与输入统计、Qt 警告；首页新增「打开日志目录」按钮
+- 修复：在上一次连接尚未完成时修改信令地址，残留的 2 秒重连定时器会反复中止新连接（日志表现为每 2 秒「中止旧连接 state=2 / Invalid socket descriptor」死循环）；新增集成测试覆盖该场景
+- 新增 `media_test`、`audio_test`，修复 WASAPI 枚举器 CLSID 与 IAudioCaptureClient IID 定义
+
 ## [0.1.1] - 2026-12-28
 - 随包补齐 OpenSSL 3 DLL（libssl-3-x64 / libcrypto-3-x64），修复 wss:// 连接失败
 - 控制端连接前自动同步首页信令地址，无需手动点保存
 - 被控端与控制端显示真实的信令 socket 错误原因
 - 新增零依赖信令服务 server-standalone.mjs 与部署脚本 deploy/
-
-# Changelog
-
-All notable changes to Hzh Remote are documented in this file.
 
 ## [0.1.0] - 2026-12-28
 - 阶段 1：信令服务（Node.js + ws），支持端口 / WS 路径 / TLS 配置、被控端常驻注册、自动重连、多控制端会话、按 IP 限流与 `/health`

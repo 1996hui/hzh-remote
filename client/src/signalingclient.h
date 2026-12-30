@@ -13,6 +13,7 @@ public:
     void disconnectFromServer();
     void sendJson(const QJsonObject& object);
     bool isConnected() const;
+    qint64 bytesToWrite() const { return socket_.bytesToWrite(); }
     QUrl url() const { return url_; }
 
 signals:

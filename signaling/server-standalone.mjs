@@ -36,8 +36,9 @@ const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 const hosts = new Map();
 /** @type {Map<string, any>} sessionId -> session */
 const sessions = new Map();
-/** @type {WeakMap<object, {role: string, machineId?: string, sessionId?: string, alive: boolean, buffer: Buffer, fragments: Buffer[]}>} */
-const connMeta = new WeakMap();
+/** @type {Map<object, {role: string, machineId?: string, sessionId?: string, alive: boolean, buffer: Buffer, fragments: Buffer[]}>} */
+// Map (not WeakMap) so heartbeat / shutdown can iterate live sockets.
+const connMeta = new Map();
 /** @type {Map<string, {windowStart: number, count: number}>} */
 const ipRate = new Map();
 
@@ -328,6 +329,7 @@ function onUpgrade(req, socket, head) {
         removeSession(meta.sessionId, { reason: 'controller_disconnected', notifyHost: true });
       }
     }
+    connMeta.delete(meta.socket);
   };
 
   socket.on('data', (chunk) => {

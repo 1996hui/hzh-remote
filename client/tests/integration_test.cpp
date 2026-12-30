@@ -111,6 +111,30 @@ int main(int argc, char** argv) {
     require(answerData.value(QStringLiteral("sdp")).toString() == QStringLiteral("v=0-answer"), "answer payload intact");
     std::puts("[ok] signal relay both ways");
 
+    // Large chunked payload relay: video frames >100KB base64 travel as 100000-char chunks
+    // so each signaling message stays below the server's 256KB MAX_PAYLOAD limit.
+    QString bigChunk(100000, QLatin1Char('A'));
+    QString receivedChunk;
+    qint64 receivedPts = -1;
+    const QMetaObject::Connection bconn = QObject::connect(&host, &HostSession::signalReceived, [&](const QString&, const QJsonObject& d) {
+        if (d.value(QStringLiteral("type")).toString() == QStringLiteral("video_chunk")) {
+            receivedChunk = d.value(QStringLiteral("data")).toString();
+            receivedPts = d.value(QStringLiteral("pts")).toVariant().toLongLong();
+        }
+    });
+    c1.sendSignal({{QStringLiteral("type"), QStringLiteral("video_chunk")},
+                   {QStringLiteral("pts"), 123},
+                   {QStringLiteral("seq"), 0},
+                   {QStringLiteral("total"), 3},
+                   {QStringLiteral("data"), bigChunk}});
+    require(waitEvent(&host, &HostSession::signalReceived, [&](const QString&, const QJsonObject& d) {
+        return d.value(QStringLiteral("type")).toString() == QStringLiteral("video_chunk");
+    }), "host receives 100KB chunk");
+    QObject::disconnect(bconn);
+    require(receivedChunk.size() == 100000, "chunk payload intact");
+    require(receivedPts == 123, "chunk pts intact");
+    std::puts("[ok] 100KB video chunk relayed");
+
     // multiple controllers
     ControllerSession c2;
     c2.connectToHost(wsUrl, cfg.machineId, host.currentKey());
@@ -152,6 +176,29 @@ int main(int argc, char** argv) {
     require(waitEvent(&c2, &ControllerSession::failed, [](const QString&) { return true; }), "controller 2 notified host offline");
     require(waitEvent(&c4, &ControllerSession::failed, [](const QString&) { return true; }), "controller 4 notified host offline");
     std::puts("[ok] host stop notifies controllers");
+
+    // Switching signaling URL while the previous connection attempt is still in progress
+    // must not leave a reconnect timer that aborts the new connection every 2 seconds.
+    {
+        AppConfig badCfg = cfg;
+        badCfg.machineId = QStringLiteral("48291376");
+        badCfg.signalingUrl = QStringLiteral("ws://127.0.0.1:19999/ws");
+        HostSession h2;
+        h2.start(badCfg);
+        QEventLoop delay;
+        QTimer::singleShot(400, &delay, &QEventLoop::quit);
+        delay.exec();
+        AppConfig goodCfg = badCfg;
+        goodCfg.signalingUrl = wsUrl;
+        h2.applyConfig(goodCfg);
+        require(waitEvent(&h2, &HostSession::onlineChanged, [](bool on) { return on; }, 8000), "host comes online after URL switch");
+        QEventLoop settle;
+        QTimer::singleShot(3000, &settle, &QEventLoop::quit);
+        settle.exec();
+        require(h2.isOnline(), "host stays online after URL switch (no reconnect loop)");
+        h2.stop();
+        std::puts("[ok] URL switch during pending connect reconnects cleanly");
+    }
 
     std::puts("integration tests passed");
     return 0;

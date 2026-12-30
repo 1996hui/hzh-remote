@@ -34,6 +34,7 @@ public:
     QString currentKey() const { return key_; }
     bool isOnline() const { return registered_; }
     bool isRunning() const { return running_; }
+    qint64 bytesToWrite() const { return ws_.bytesToWrite(); }
     QList<ControllerEntry> controllers() const;
 
 signals:
@@ -59,6 +60,7 @@ private:
     };
 
     void connectSocket();
+    void restartConnection();
     void registerHost();
     void handleConnectRequest(const QJsonObject& msg);
     void handleAuthProof(const QJsonObject& msg);
@@ -70,6 +72,7 @@ private:
     QTimer reconnectTimer_;
     bool running_ = false;
     bool registered_ = false;
+    bool restarting_ = false;
     QHash<QString, PendingAuth> pending_;
     QHash<QString, ControllerEntry> controllers_;
     int failedAttempts_ = 0;

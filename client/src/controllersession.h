@@ -5,6 +5,10 @@
 #include <QJsonObject>
 #include <QObject>
 
+// Given a wss:// URL, return the matching plaintext ws://host:8080/... URL
+// (empty string when the input is not wss://).
+QString plaintextFallbackUrl(const QString& url);
+
 class ControllerSession : public QObject {
     Q_OBJECT
 public:
@@ -16,12 +20,14 @@ public:
     void sendSignal(const QJsonObject& data);
     bool isActive() const { return active_; }
     QString sessionId() const { return sessionId_; }
+    QString authModeHint() const { return authMode_; }
 
 signals:
     void statusChanged(const QString& text);
     void connected(const QString& sessionId);
     void failed(const QString& message);
     void signalReceived(const QJsonObject& data);
+    void plaintextFallbackRequested(const QString& suggestedUrl);
     void finished();
 
 private slots:
@@ -34,6 +40,7 @@ private:
     void fail(const QString& message);
 
     SignalingClient ws_;
+    QString url_;
     QString machineId_;
     QString secret_;
     QString sessionId_;
